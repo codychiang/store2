@@ -80,6 +80,34 @@
       </el-col>
     </el-row>
 
+    <!-- Charts Row 3 -->
+    <el-row :gutter="20" style="margin-bottom: 20px;">
+      <el-col :span="8">
+        <div class="card">
+          <div class="chart-title-row">
+            <div class="chart-title">毛利趨勢</div>
+          </div>
+          <div ref="profitTrendEl" style="height:240px;" />
+        </div>
+      </el-col>
+      <el-col :span="8">
+        <div class="card">
+          <div class="chart-title-row">
+            <div class="chart-title">訂單狀態分布</div>
+          </div>
+          <div ref="statusChartEl" style="height:240px;" />
+        </div>
+      </el-col>
+      <el-col :span="8">
+        <div class="card">
+          <div class="chart-title-row">
+            <div class="chart-title">庫存風險 TOP</div>
+          </div>
+          <div ref="stockRiskEl" style="height:240px;" />
+        </div>
+      </el-col>
+    </el-row>
+
     <!-- Sales Table -->
     <div class="card">
       <div class="chart-title-row" style="margin-bottom:16px;">
@@ -87,7 +115,9 @@
         <el-input v-model="tableSearch" placeholder="搜尋..." :prefix-icon="Search" clearable style="width:200px;" />
       </div>
       <el-table :data="filteredSalesTable" stripe max-height="320">
-        <el-table-column prop="orderNo" label="訂單號" width="130" />
+        <el-table-column label="訂單號" width="130">
+          <template #default="{ row }">{{ orderNo(row) }}</template>
+        </el-table-column>
         <el-table-column prop="customer" label="客戶" width="160" />
         <el-table-column prop="date" label="日期" width="110" />
         <el-table-column label="商品" min-width="200">
@@ -124,26 +154,42 @@ const period = ref('6m')
 const chartMode = ref('amount')
 const tableSearch = ref('')
 let barChart = null, paymentChart = null, topChart = null, invChart = null
+let profitTrendChart = null, statusChart = null, stockRiskChart = null
 
 const barChartEl = ref(null)
 const paymentChartEl = ref(null)
 const topProductsEl = ref(null)
 const invValueEl = ref(null)
+const profitTrendEl = ref(null)
+const statusChartEl = ref(null)
+const stockRiskEl = ref(null)
 
-const { months, sales, purchases } = dataStore.monthlySales
-const profits = sales.map((s, i) => Math.round(s * 0.22))
+const n = (value) => Number(value) || 0
+const money = (value) => `NT$ ${Math.round(n(value)).toLocaleString()}`
+const orderNo = (row) => row.orderNo || row.order_no || '-'
+const productCost = (p) => n(p.costPrice ?? p.cost_price)
+const productMinStock = (p) => n(p.minStock ?? p.min_stock)
+const months = computed(() => dataStore.monthlySales.months || [])
+const sales = computed(() => dataStore.monthlySales.sales || [])
+const purchases = computed(() => dataStore.monthlySales.purchases || [])
+const profits = computed(() => sales.value.map((s, i) => Math.max(0, n(s) - n(purchases.value[i]))))
+const grossMarginRate = computed(() => {
+  const totalSales = sales.value.reduce((a, b) => a + n(b), 0)
+  const totalProfit = profits.value.reduce((a, b) => a + n(b), 0)
+  return totalSales ? Math.round(totalProfit / totalSales * 100) : 0
+})
 
 const kpis = computed(() => [
-  { label: '總銷售額', value: `NT$ ${sales.reduce((a, b) => a + b, 0).toLocaleString()}`, change: 22, icon: 'TrendCharts', bg: 'rgba(59,130,246,0.1)', color: '#3b82f6' },
-  { label: '總進貨成本', value: `NT$ ${purchases.reduce((a, b) => a + b, 0).toLocaleString()}`, change: -8, icon: 'ShoppingCart', bg: 'rgba(99,102,241,0.1)', color: '#6366f1' },
-  { label: '累計毛利', value: `NT$ ${profits.reduce((a, b) => a + b, 0).toLocaleString()}`, change: 15, icon: 'Coin', bg: 'rgba(16,185,129,0.1)', color: '#10b981' },
-  { label: '毛利率', value: '22.1%', change: 3, icon: 'DataAnalysis', bg: 'rgba(245,158,11,0.1)', color: '#f59e0b' },
+  { label: '總銷售額', value: money(sales.value.reduce((a, b) => a + n(b), 0)), change: 22, icon: 'TrendCharts', bg: 'rgba(59,130,246,0.1)', color: '#3b82f6' },
+  { label: '總進貨成本', value: money(purchases.value.reduce((a, b) => a + n(b), 0)), change: -8, icon: 'ShoppingCart', bg: 'rgba(99,102,241,0.1)', color: '#6366f1' },
+  { label: '累計毛利', value: money(profits.value.reduce((a, b) => a + n(b), 0)), change: 15, icon: 'Coin', bg: 'rgba(16,185,129,0.1)', color: '#10b981' },
+  { label: '毛利率', value: `${grossMarginRate.value}%`, change: 3, icon: 'DataAnalysis', bg: 'rgba(245,158,11,0.1)', color: '#f59e0b' },
 ])
 
 const filteredSalesTable = computed(() => {
   if (!tableSearch.value) return dataStore.sales
   const q = tableSearch.value.toLowerCase()
-  return dataStore.sales.filter(s => s.orderNo.toLowerCase().includes(q) || s.customer.toLowerCase().includes(q))
+  return dataStore.sales.filter(s => orderNo(s).toLowerCase().includes(q) || (s.customer || '').toLowerCase().includes(q))
 })
 
 const sType = (s) => ({ completed: 'success', pending: 'warning', cancelled: 'danger' }[s] || 'info')
@@ -159,10 +205,10 @@ const updateBarChart = () => {
   if (!barChart) return
   const seriesData = chartMode.value === 'amount'
     ? [
-        { name: '銷售', data: sales, color: '#3b82f6' },
-        { name: '進貨', data: purchases, color: '#6366f1' }
+        { name: '銷售', data: sales.value, color: '#3b82f6' },
+        { name: '進貨', data: purchases.value, color: '#6366f1' }
       ]
-    : [{ name: '毛利', data: profits, color: '#10b981' }]
+    : [{ name: '毛利', data: profits.value, color: '#10b981' }]
 
   barChart.setOption({
     tooltip: {
@@ -175,7 +221,7 @@ const updateBarChart = () => {
     },
     legend: { data: seriesData.map(s => s.name), bottom: 0 },
     grid: { top: 20, bottom: 40, left: 70, right: 20 },
-    xAxis: { type: 'category', data: months, axisLabel: { color: '#64748b' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+    xAxis: { type: 'category', data: months.value, axisLabel: { color: '#64748b' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
     yAxis: { type: 'value', axisLabel: { color: '#64748b', formatter: v => `${v / 10000}萬` }, splitLine: { lineStyle: { color: '#f0f2f5' } } },
     series: seriesData.map(s => ({
       name: s.name, type: 'bar', data: s.data,
@@ -215,7 +261,8 @@ const initTopProductsChart = () => {
   const productSales = {}
   dataStore.sales.filter(s => s.status === 'completed').forEach(s => {
     s.items.forEach(item => {
-      productSales[item.product] = (productSales[item.product] || 0) + item.qty * item.price
+      const name = item.product || item.product_name || '未命名商品'
+      productSales[name] = (productSales[name] || 0) + n(item.qty) * n(item.price)
     })
   })
   const top5 = Object.entries(productSales).sort((a, b) => b[1] - a[1]).slice(0, 5)
@@ -237,7 +284,7 @@ const initInvValueChart = () => {
   invChart = echarts.init(invValueEl.value)
   const catValue = {}
   dataStore.products.forEach(p => {
-    catValue[p.category] = (catValue[p.category] || 0) + p.stock * p.costPrice
+    catValue[p.category] = (catValue[p.category] || 0) + n(p.stock) * productCost(p)
   })
   invChart.setOption({
     tooltip: { trigger: 'item', formatter: (p) => `${p.name}<br/>NT$ ${Number(p.value).toLocaleString()} (${p.percent}%)` },
@@ -252,6 +299,54 @@ const initInvValueChart = () => {
   })
 }
 
+const initProfitTrendChart = () => {
+  if (!profitTrendEl.value) return
+  profitTrendChart = echarts.init(profitTrendEl.value)
+  profitTrendChart.setOption({
+    tooltip: { trigger: 'axis', valueFormatter: v => money(v) },
+    grid: { top: 20, bottom: 32, left: 58, right: 16 },
+    xAxis: { type: 'category', data: months.value, axisLabel: { color: '#64748b' } },
+    yAxis: { type: 'value', axisLabel: { color: '#64748b', formatter: v => `${v / 10000}萬` } },
+    series: [{ type: 'line', smooth: true, data: profits.value, areaStyle: { opacity: 0.18 }, itemStyle: { color: '#10b981' } }]
+  })
+}
+
+const initStatusChart = () => {
+  if (!statusChartEl.value) return
+  statusChart = echarts.init(statusChartEl.value)
+  const counts = { completed: 0, pending: 0, cancelled: 0 }
+  dataStore.sales.forEach(s => { counts[s.status] = (counts[s.status] || 0) + 1 })
+  statusChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { bottom: 0 },
+    color: ['#10b981', '#f59e0b', '#ef4444'],
+    series: [{
+      type: 'pie',
+      radius: ['42%', '68%'],
+      center: ['50%', '43%'],
+      label: { show: false },
+      data: Object.entries(counts).map(([status, value]) => ({ name: sLabel(status), value }))
+    }]
+  })
+}
+
+const initStockRiskChart = () => {
+  if (!stockRiskEl.value) return
+  stockRiskChart = echarts.init(stockRiskEl.value)
+  const rows = dataStore.products
+    .map(p => ({ name: p.name, gap: Math.max(0, productMinStock(p) - n(p.stock)) }))
+    .filter(p => p.gap > 0)
+    .sort((a, b) => b.gap - a.gap)
+    .slice(0, 6)
+  stockRiskChart.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { top: 12, bottom: 24, left: 92, right: 16 },
+    xAxis: { type: 'value' },
+    yAxis: { type: 'category', data: rows.map(r => r.name), inverse: true },
+    series: [{ type: 'bar', data: rows.map(r => r.gap), itemStyle: { color: '#ef4444', borderRadius: [0, 4, 4, 0] } }]
+  })
+}
+
 const exportReport = () => {
   ElMessage.success('報表匯出功能開發中...')
 }
@@ -261,6 +356,9 @@ const resizeCharts = () => {
   paymentChart?.resize()
   topChart?.resize()
   invChart?.resize()
+  profitTrendChart?.resize()
+  statusChart?.resize()
+  stockRiskChart?.resize()
 }
 
 onMounted(async () => {
@@ -269,6 +367,9 @@ onMounted(async () => {
   initPaymentChart()
   initTopProductsChart()
   initInvValueChart()
+  initProfitTrendChart()
+  initStatusChart()
+  initStockRiskChart()
   window.addEventListener('resize', resizeCharts)
 })
 
@@ -277,6 +378,13 @@ onUnmounted(() => {
 })
 
 watch(chartMode, updateBarChart)
+watch(() => [dataStore.sales, dataStore.products, dataStore.purchases, dataStore.dashboardStats], async () => {
+  await nextTick()
+  updateBarChart()
+  initProfitTrendChart()
+  initStatusChart()
+  initStockRiskChart()
+}, { deep: true })
 </script>
 
 <style scoped>

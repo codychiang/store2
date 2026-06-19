@@ -133,6 +133,7 @@ const navItems = computed(() => [
   { path: '/inventory', label: '庫存管理', icon: 'DataBoard', badge: dataStore.lowStockProducts.length || null },
   { path: '/suppliers', label: '供應商', icon: 'OfficeBuilding' },
   { path: '/reports', label: '報表分析', icon: 'TrendCharts' },
+  { path: '/analytics', label: '數據中心', icon: 'DataAnalysis' },
 ])
 
 const currentTitle = computed(() => {

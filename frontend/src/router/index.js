@@ -46,6 +46,12 @@ const routes = [
     name: 'Reports',
     component: () => import('../views/Reports.vue'),
     meta: { title: '報表分析', icon: 'TrendCharts' }
+  },
+  {
+    path: '/analytics',
+    name: 'Analytics',
+    component: () => import('../views/Analytics.vue'),
+    meta: { title: '數據中心', icon: 'DataAnalysis' }
   }
 ]
 

@@ -24,6 +24,27 @@
       </el-col>
     </el-row>
 
+    <div class="card health-card">
+      <div class="health-main">
+        <div>
+          <div class="chart-title">本月營運健康度</div>
+          <div class="chart-sub">綜合銷售、庫存與訂單完成狀態</div>
+        </div>
+        <div class="health-score" :class="healthScore >= 75 ? 'good' : healthScore >= 50 ? 'warn' : 'bad'">
+          {{ healthScore }}
+        </div>
+      </div>
+      <div class="health-bars">
+        <div v-for="item in healthItems" :key="item.label" class="health-item">
+          <div class="health-label">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}%</strong>
+          </div>
+          <el-progress :percentage="item.value" :stroke-width="8" :color="item.color" :show-text="false" />
+        </div>
+      </div>
+    </div>
+
     <!-- Charts Row -->
     <el-row :gutter="20" style="margin-top: 20px;">
       <el-col :span="16">
@@ -38,7 +59,8 @@
               <el-radio-button value="bar">柱狀</el-radio-button>
             </el-radio-group>
           </div>
-          <div ref="trendChartEl" style="height: 280px;" />
+          <div v-if="hasMonthlyData" ref="trendChartEl" style="height: 280px;" />
+          <div v-else class="chart-empty">目前沒有趨勢資料</div>
         </div>
       </el-col>
       <el-col :span="8">
@@ -49,7 +71,8 @@
               <div class="chart-sub">依庫存數量</div>
             </div>
           </div>
-          <div ref="pieChartEl" style="height: 280px;" />
+          <div v-if="dataStore.products.length" ref="pieChartEl" style="height: 280px;" />
+          <div v-else class="chart-empty">目前沒有商品資料</div>
         </div>
       </el-col>
     </el-row>
@@ -177,6 +200,30 @@ const stats = computed(() => {
 const recentSales = computed(() =>
   [...dataStore.sales].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
 )
+const hasMonthlyData = computed(() => dataStore.monthlySales.months?.length > 0)
+const completedRate = computed(() => {
+  if (!dataStore.sales.length) return 0
+  return Math.round(dataStore.sales.filter(s => s.status === 'completed').length / dataStore.sales.length * 100)
+})
+const stockHealth = computed(() => {
+  if (!dataStore.products.length) return 0
+  return Math.max(0, Math.round((1 - dataStore.lowStockProducts.length / dataStore.products.length) * 100))
+})
+const marginHealth = computed(() => {
+  const sales = Number(dataStore.dashboardStats?.monthly_sales) || 0
+  const purchases = Number(dataStore.dashboardStats?.monthly_purchases) || 0
+  if (!sales) return 0
+  return Math.max(0, Math.min(100, Math.round((sales - purchases) / sales * 100 + 55)))
+})
+const healthItems = computed(() => [
+  { label: '訂單完成', value: completedRate.value, color: '#3b82f6' },
+  { label: '庫存安全', value: stockHealth.value, color: '#10b981' },
+  { label: '毛利動能', value: marginHealth.value, color: '#f59e0b' },
+])
+const healthScore = computed(() => {
+  if (!healthItems.value.length) return 0
+  return Math.round(healthItems.value.reduce((sum, item) => sum + item.value, 0) / healthItems.value.length)
+})
 
 const statusType = (s) => ({ completed: 'success', pending: 'warning', cancelled: 'danger' }[s] || 'info')
 const statusLabel = (s) => ({ completed: '完成', pending: '待處理', cancelled: '取消' }[s] || s)
@@ -316,6 +363,75 @@ watch(() => dataStore.products, async () => {
   margin-top: 2px;
 }
 
+.health-card {
+  margin-top: 20px;
+}
+
+.health-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.health-score {
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 800;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.health-score.good {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.health-score.warn {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.health-score.bad {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.health-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.health-label {
+  display: flex;
+  justify-content: space-between;
+  color: #64748b;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.health-label strong {
+  color: #111827;
+}
+
+.chart-empty {
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+}
+
 .amount {
   font-weight: 600;
   color: #3b82f6;
@@ -380,5 +496,20 @@ watch(() => dataStore.products, async () => {
 .stock-min {
   font-size: 12px;
   color: #94a3b8;
+}
+
+@media (max-width: 768px) {
+  .health-main,
+  .health-bars {
+    display: block;
+  }
+
+  .health-score {
+    margin-top: 12px;
+  }
+
+  .health-item {
+    margin-top: 12px;
+  }
 }
 </style>
