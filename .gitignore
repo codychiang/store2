@@ -1,0 +1,30 @@
+# 虛擬環境
+.venv/
+build/
+dist/
+
+# Python 快取
+__pycache__/
+*.py[cod]
+*.pyo
+
+# 資料庫備份
+*.sql
+
+
+# 作業系統
+Thumbs.db
+.DS_Store
+
+# 測試 / 型別檢查快取
+.pytest_cache/
+.mypy_cache/
+
+*.pid
+*.log
+*.spec
+.tunnel_state.json
+.tunnel_cloudflared.log
+*.exe
+StoreManagerLauncher.exe
+tools/cloudflared.exe

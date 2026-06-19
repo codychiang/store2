@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>進銷存系統 · 管理後台</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #0e1628;
+  --bg2:     #131f35;
+  --surface: #1a2a45;
+  --surf2:   #1f3150;
+  --card:    #1d2e4a;
+  --card2:   #22345a;
+  --border:  #2a3f62;
+  --bord2:   #34506e;
+  --text:    #dce8f8;
+  --text2:   #9ab4d0;
+  --muted:   #5a7898;
+  --dim:     #2a3f62;
+  --blue:    #5b8ef8;
+  --blue-l:  #82aeff;
+  --purple:  #9d75f5;
+  --purp-l:  #bc9fff;
+  --green:   #2ed47a;
+  --green-l: #5de89e;
+  --amber:   #ffb626;
+  --red:     #ff5f5f;
+  --indigo:  #7c83ff;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+header {
+  flex-shrink: 0;
+  height: 58px;
+  background: var(--surf2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 26px;
+  gap: 14px;
+  position: relative;
+  box-shadow: 0 2px 12px rgba(0,0,0,.3);
+}
+header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(91,142,248,.5) 35%, rgba(157,117,245,.5) 65%, transparent);
+}
+
+.h-mark {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #4070e8, #7c50e0);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 2px 12px rgba(91,142,248,.45);
+  flex-shrink: 0;
+}
+.h-title { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: .3px; }
+.h-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.h-badge {
+  margin-left: auto;
+  font-size: 11px; font-weight: 600; letter-spacing: .4px;
+  color: var(--indigo);
+  background: rgba(124,131,255,.12);
+  border: 1px solid rgba(124,131,255,.25);
+  border-radius: 6px;
+  padding: 4px 11px;
+}
+
+/* ── Main ────────────────────────────────────────────────────────────────── */
+main {
+  flex: 1; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 18px 26px;
+  gap: 14px;
+  min-height: 0;
+}
+
+/* ── Cards ───────────────────────────────────────────────────────────────── */
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.svc-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  transition: border-color .3s, box-shadow .3s;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+.svc-card:hover { border-color: var(--bord2); box-shadow: 0 4px 20px rgba(0,0,0,.3); }
+.svc-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  opacity: 0; transition: opacity .4s;
+}
+.svc-card.alive::before { opacity: 1; }
+.card-b::before   { background: linear-gradient(90deg, #2855c8, #5b8ef8, #a0c4ff); }
+.card-f::before   { background: linear-gradient(90deg, #6030c0, #9d75f5, #ccb4ff); }
+.card-b.alive { box-shadow: 0 4px 24px rgba(91,142,248,.1),  0 0 0 1px rgba(91,142,248,.2); }
+.card-f.alive { box-shadow: 0 4px 24px rgba(157,117,245,.1), 0 0 0 1px rgba(157,117,245,.2); }
+
+.card-body { padding: 20px 22px 16px; }
+.card-top  { display: flex; align-items: center; gap: 14px; }
+
+.card-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.icon-b { background: rgba(91,142,248,.18); color: var(--blue-l); border: 1px solid rgba(91,142,248,.3); }
+.icon-f { background: rgba(157,117,245,.18); color: var(--purp-l); border: 1px solid rgba(157,117,245,.3); }
+
+.card-info { flex: 1; }
+.card-name {
+  font-size: 15px; font-weight: 700; color: var(--text);
+  display: flex; align-items: center; gap: 8px;
+}
+.ctag {
+  font-size: 10px; font-weight: 700; letter-spacing: .6px;
+  padding: 2px 8px; border-radius: 5px;
+}
+.ctag-b { background: rgba(91,142,248,.2); color: var(--blue-l); }
+.ctag-f { background: rgba(157,117,245,.2); color: var(--purp-l); }
+.card-addr {
+  font-size: 11.5px; color: var(--muted); margin-top: 5px;
+  font-family: 'Consolas', monospace;
+}
+
+.card-right { text-align: right; flex-shrink: 0; }
+.sbadge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 20px;
+  font-size: 12px; font-weight: 700;
+  transition: all .3s;
+}
+.sbadge-off { background: rgba(42,63,98,.8);  color: var(--muted);   border: 1px solid var(--dim); }
+.sbadge-on  { background: rgba(46,212,122,.12); color: #3ee88a;      border: 1px solid rgba(46,212,122,.3); }
+.sbadge-mid { background: rgba(255,182,38,.12); color: #ffc94d;      border: 1px solid rgba(255,182,38,.3); }
+.sdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.sbadge-off .sdot { background: var(--muted); }
+.sbadge-on  .sdot { background: #2ed47a; box-shadow: 0 0 7px #2ed47a; }
+.sbadge-mid .sdot { background: var(--amber); box-shadow: 0 0 7px var(--amber); }
+.shttp { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+.card-foot {
+  padding: 12px 22px 16px;
+  display: flex; gap: 10px;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,.12);
+}
+.cbtn {
+  flex: 1; height: 34px;
+  border: 1px solid; border-radius: 9px;
+  font-size: 12px; font-weight: 700; letter-spacing: .3px;
+  cursor: pointer; font-family: inherit;
+  transition: filter .15s, transform .08s;
+}
+.cbtn:hover:not(:disabled) { filter: brightness(1.25); }
+.cbtn:active:not(:disabled) { transform: scale(.97); }
+.cbtn:disabled { opacity: .22; cursor: not-allowed; }
+.cbtn-sb { background: rgba(91,142,248,.15);  color: var(--blue-l);  border-color: rgba(91,142,248,.3); }
+.cbtn-sf { background: rgba(157,117,245,.15); color: var(--purp-l);  border-color: rgba(157,117,245,.3); }
+.cbtn-st { background: rgba(255,95,95,.1);    color: #ff8080;        border-color: rgba(255,95,95,.25); }
+
+/* ── Toolbar ─────────────────────────────────────────────────────────────── */
+.toolbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 10px 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.tsep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+.tlabel {
+  font-size: 10px; font-weight: 700; color: var(--dim);
+  text-transform: uppercase; letter-spacing: .9px;
+}
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 15px; height: 34px;
+  border: 1px solid; border-radius: 9px;
+  font-size: 12px; font-weight: 700; letter-spacing: .3px;
+  cursor: pointer; font-family: inherit; white-space: nowrap;
+  transition: filter .15s, transform .08s;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.2); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { opacity: .25; cursor: not-allowed; }
+
+.btn-pri  { background: #3b6ae0; color: #fff; border-color: #3b6ae0; box-shadow: 0 2px 10px rgba(59,106,224,.35); }
+.btn-stop { background: rgba(255,95,95,.12);   color: #ff8080;  border-color: rgba(255,95,95,.28); }
+.btn-go   { background: rgba(46,212,122,.12);  color: #3ee88a;  border-color: rgba(46,212,122,.28); }
+.btn-gold { background: rgba(255,182,38,.12);  color: #ffc94d;  border-color: rgba(255,182,38,.28); }
+.btn-ind  { background: rgba(124,131,255,.12); color: #9da4ff;  border-color: rgba(124,131,255,.28); }
+.btn-dim  { background: rgba(255,255,255,.05); color: var(--text2); border-color: var(--bord2); }
+
+/* ── Log panes ───────────────────────────────────────────────────────────── */
+.logs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+
+.log-pane {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex; flex-direction: column;
+  min-height: 0; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+.log-hdr {
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 16px; height: 42px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+}
+.lhdr-dot { font-size: 8px; flex-shrink: 0; }
+.lhdr-title {
+  flex: 1; font-size: 12px; font-weight: 700;
+  font-family: 'Consolas', monospace; color: var(--text2);
+  letter-spacing: .3px;
+}
+.lcnt {
+  font-size: 10px; color: var(--muted);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 8px; font-weight: 600;
+}
+.log-body {
+  flex: 1; overflow-y: auto;
+  padding: 10px 14px;
+  font-family: 'Consolas', 'Cascadia Code', monospace;
+  font-size: 11.5px; line-height: 1.7;
+  min-height: 0; color: var(--text2);
+}
+.log-body::-webkit-scrollbar { width: 5px; }
+.log-body::-webkit-scrollbar-track { background: transparent; }
+.log-body::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 3px; }
+
+.ll { white-space: pre-wrap; word-break: break-all; }
+.lts  { color: #2a3f62; user-select: none; font-size: 10.5px; margin-right: 5px; }
+.c-ok  { color: #3ee88a; }
+.c-err { color: #ff7a7a; }
+.c-wn  { color: #ffc94d; }
+.c-inf { color: #3a5580; }
+.c-b   { color: var(--blue-l); }
+.c-f   { color: var(--purp-l); }
+
+/* ── Bottom ──────────────────────────────────────────────────────────────── */
+.bottom {
+  flex-shrink: 0; height: 42px;
+  background: var(--surf2);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 26px; gap: 8px;
+  box-shadow: 0 -2px 8px rgba(0,0,0,.2);
+}
+.pb {
+  font-size: 11px; font-family: 'Consolas', monospace; color: var(--muted);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 5px; padding: 3px 9px; font-weight: 600;
+}
+#gs { font-size: 12px; font-weight: 700; margin-left: auto; letter-spacing: .3px; }
+
+/* ── Toast ───────────────────────────────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--card2);
+  border: 1px solid var(--bord2);
+  border-radius: 11px;
+  padding: 12px 18px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04);
+  opacity: 0; transform: translateY(10px);
+  transition: opacity .2s, transform .2s;
+  pointer-events: none; z-index: 999; max-width: 380px;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── Modal ───────────────────────────────────────────────────────────────── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(8,14,28,.82);
+  backdrop-filter: blur(8px);
+  z-index: 100; align-items: center; justify-content: center;
+}
+.overlay.show { display: flex; }
+.modal {
+  background: var(--card2);
+  border: 1px solid var(--bord2);
+  border-radius: 18px; padding: 30px;
+  width: 400px; max-width: 90vw;
+  box-shadow: 0 32px 80px rgba(0,0,0,.7);
+}
+.modal-ico { font-size: 22px; margin-bottom: 14px; }
+.modal h3  { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.modal p   { font-size: 13px; color: var(--text2); margin-bottom: 20px; line-height: 1.65; }
+.modal-ft  { display: flex; gap: 8px; justify-content: flex-end; }
+.svc-row   { display: flex; gap: 8px; margin-bottom: 16px; }
+.svc-pick {
+  flex: 1; padding: 10px;
+  background: rgba(14,22,40,.8); border: 1px solid var(--bord2);
+  border-radius: 9px; color: var(--text2);
+  font-size: 13px; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.svc-pick.active { border-color: var(--blue); background: rgba(91,142,248,.1); color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-mark">⚡</div>
+  <div>
+    <div class="h-title">進銷存系統</div>
+    <div class="h-sub">管理後台 · Web Admin</div>
+  </div>
+  <div class="h-badge">port {{ web_admin_port }}</div>
+</header>
+
+<main>
+  <div class="cards">
+
+    <div class="svc-card card-b" id="card-backend">
+      <div class="card-body">
+        <div class="card-top">
+          <div class="card-icon icon-b">⚙</div>
+          <div class="card-info">
+            <div class="card-name">Backend <span class="ctag ctag-b">FastAPI</span></div>
+            <div class="card-addr">localhost:{{ backend_port }}</div>
+          </div>
+          <div class="card-right">
+            <div class="sbadge sbadge-off" id="badge-backend">
+              <span class="sdot"></span><span id="st-backend">停止</span>
+            </div>
+            <div class="shttp" id="ht-backend">HTTP ✗</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-foot">
+        <button class="cbtn cbtn-sb" onclick="startSvc('backend')">▶ 啟動</button>
+        <button class="cbtn cbtn-st" onclick="stopSvc('backend')">■ 停止</button>
+      </div>
+    </div>
+
+    <div class="svc-card card-f" id="card-frontend">
+      <div class="card-body">
+        <div class="card-top">
+          <div class="card-icon icon-f">◈</div>
+          <div class="card-info">
+            <div class="card-name">Frontend <span class="ctag ctag-f">Vite</span></div>
+            <div class="card-addr">localhost:{{ frontend_port }}</div>
+          </div>
+          <div class="card-right">
+            <div class="sbadge sbadge-off" id="badge-frontend">
+              <span class="sdot"></span><span id="st-frontend">停止</span>
+            </div>
+            <div class="shttp" id="ht-frontend">HTTP ✗</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-foot">
+        <button class="cbtn cbtn-sf" onclick="startSvc('frontend')">▶ 啟動</button>
+        <button class="cbtn cbtn-st" onclick="stopSvc('frontend')">■ 停止</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toolbar">
+    <span class="tlabel">服務</span>
+    <button class="btn btn-pri"  id="btn-start" onclick="startAll()">▶ 全部啟動</button>
+    <button class="btn btn-stop" id="btn-stop"  onclick="stopAll()" disabled>■ 全部停止</button>
+    <button class="btn btn-go"   id="btn-open"  onclick="openFrontend()" disabled>⬡ 開啟網頁</button>
+    <div class="tsep"></div>
+    <span class="tlabel">工具</span>
+    <button class="btn btn-gold" onclick="doBackup()">💾 備份 DB</button>
+    <button class="btn btn-ind"  onclick="showModal('modal-install')">⚙ 安裝服務</button>
+    <button class="btn btn-dim"  onclick="showModal('modal-remove')">✕ 移除服務</button>
+    <button class="btn btn-dim"  onclick="clearLogs()">↺ 清除記錄</button>
+  </div>
+
+  <div class="logs">
+    <div class="log-pane">
+      <div class="log-hdr">
+        <span class="lhdr-dot" style="color:#5b8ef8">●</span>
+        <span class="lhdr-title">backend<span style="color:#5b8ef8"> :{{ backend_port }}</span></span>
+        <span class="lcnt" id="cnt-backend">0 行</span>
+      </div>
+      <div class="log-body" id="log-backend"></div>
+    </div>
+    <div class="log-pane">
+      <div class="log-hdr">
+        <span class="lhdr-dot" style="color:#9d75f5">●</span>
+        <span class="lhdr-title">frontend<span style="color:#9d75f5"> :{{ frontend_port }}</span></span>
+        <span class="lcnt" id="cnt-frontend">0 行</span>
+      </div>
+      <div class="log-body" id="log-frontend"></div>
+    </div>
+  </div>
+</main>
+
+<div class="bottom">
+  <span class="pb">BE :{{ backend_port }}</span>
+  <span class="pb">FE :{{ frontend_port }}</span>
+  <span class="pb">Admin :{{ web_admin_port }}</span>
+  <span id="gs" style="color:var(--muted)">● 就緒</span>
+</div>
+
+<div class="overlay" id="modal-install">
+  <div class="modal">
+    <div class="modal-ico">⚙</div>
+    <h3>安裝 Windows 服務</h3>
+    <p>將選定服務安裝為 Windows 系統服務，開機自動啟動。<br>
+       需要 <code style="font-size:11px;color:#9da4ff;font-family:Consolas">tools\nssm.exe</code>。</p>
+    <div class="svc-row">
+      <button class="svc-pick active" id="isvc-backend"  onclick="pickSvc('i','backend')">Backend</button>
+      <button class="svc-pick"        id="isvc-frontend" onclick="pickSvc('i','frontend')">Frontend</button>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-dim" onclick="closeModal('modal-install')">取消</button>
+      <button class="btn btn-ind" onclick="confirmInstall()">確認安裝</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-remove">
+  <div class="modal">
+    <div class="modal-ico">✕</div>
+    <h3>移除 Windows 服務</h3>
+    <p>停止並移除選定服務的 Windows 系統服務登錄。</p>
+    <div class="svc-row">
+      <button class="svc-pick active" id="rsvc-backend"  onclick="pickSvc('r','backend')">Backend</button>
+      <button class="svc-pick"        id="rsvc-frontend" onclick="pickSvc('r','frontend')">Frontend</button>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-dim"  onclick="closeModal('modal-remove')">取消</button>
+      <button class="btn btn-stop" onclick="confirmRemove()">確認移除</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const BE_PORT = '{{ backend_port }}';
+const FE_PORT = '{{ frontend_port }}';
+const counts  = { backend: 0, frontend: 0 };
+let es = {};
+let iSvc = 'backend', rSvc = 'backend';
+
+// ── Strip ANSI ────────────────────────────────────────────────────────────
+function stripAnsi(s) {
+  return s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
+          .replace(/\[[0-9;]*[mGKHF]/g, '');
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+let _tt;
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  const c  = { ok:'#3ee88a', err:'#ff7a7a', info:'#5a7898', warn:'#ffc94d' };
+  el.style.color = c[type] || c.info;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+// ── Log ───────────────────────────────────────────────────────────────────
+function colorCls(msg) {
+  const m = msg.toLowerCase();
+  if (/error|err|錯誤/.test(m))   return 'c-err';
+  if (/warn/.test(m))             return 'c-wn';
+  if (/started|running|ready|listening|application startup/.test(m)) return 'c-ok';
+  if (/▶/.test(msg)) return 'c-b';
+  if (/■/.test(msg)) return 'c-err';
+  return 'c-inf';
+}
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function appendLog(svc, ts, msg) {
+  msg = stripAnsi(msg);
+  const el   = document.getElementById('log-' + svc);
+  const line = document.createElement('div');
+  line.className = 'll';
+  line.innerHTML = '<span class="lts">[' + ts + ']</span><span class="' + colorCls(msg) + '">' + esc(msg) + '</span>';
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+  counts[svc]++;
+  document.getElementById('cnt-' + svc).textContent = counts[svc] + ' 行';
+}
+function clearLogs() {
+  ['backend','frontend'].forEach(s => {
+    document.getElementById('log-' + s).innerHTML = '';
+    counts[s] = 0;
+    document.getElementById('cnt-' + s).textContent = '0 行';
+  });
+}
+
+// ── SSE ───────────────────────────────────────────────────────────────────
+function connectSSE(svc) {
+  if (es[svc]) es[svc].close();
+  const e = new EventSource('/api/logs/' + svc);
+  e.onmessage = ev => {
+    try { const d = JSON.parse(ev.data); if (!d.ping && d.msg) appendLog(svc, d.ts, d.msg); } catch {}
+  };
+  e.onerror = () => setTimeout(() => connectSSE(svc), 3000);
+  es[svc] = e;
+}
+
+// ── Status ────────────────────────────────────────────────────────────────
+function updateCard(svc, alive, http) {
+  const card  = document.getElementById('card-' + svc);
+  const badge = document.getElementById('badge-' + svc);
+  const st    = document.getElementById('st-' + svc);
+  const ht    = document.getElementById('ht-' + svc);
+  badge.className = 'sbadge ' + (!alive ? 'sbadge-off' : http ? 'sbadge-on' : 'sbadge-mid');
+  st.textContent  = !alive ? '停止' : http ? '運行中' : '啟動中';
+  ht.textContent  = !alive ? 'HTTP ✗' : http ? 'HTTP ✓' : 'HTTP …';
+  ht.style.color  = !alive ? 'var(--muted)' : http ? '#3ee88a' : '#ffc94d';
+  card.classList.toggle('alive', alive);
+}
+
+async function pollStatus() {
+  const gs = document.getElementById('gs');
+  try {
+    const r = await fetch('/api/status');
+    if (!r.ok) throw new Error();
+    const { backend: b, frontend: f } = await r.json();
+    updateCard('backend',  b.alive, b.http);
+    updateCard('frontend', f.alive, f.http);
+    document.getElementById('btn-start').disabled = b.alive && f.alive;
+    document.getElementById('btn-stop').disabled  = !b.alive && !f.alive;
+    document.getElementById('btn-open').disabled  = !f.http;
+    if (b.alive && f.alive && b.http && f.http) { gs.textContent = '● 全部運行中'; gs.style.color = '#2ed47a'; }
+    else if (b.alive || f.alive)                { gs.textContent = '◑ 啟動中...';  gs.style.color = '#ffb626'; }
+    else                                        { gs.textContent = '● 已停止';     gs.style.color = 'var(--muted)'; }
+  } catch {
+    gs.textContent = '✕ 未連線'; gs.style.color = '#ff5f5f';
+    updateCard('backend', false, false);
+    updateCard('frontend', false, false);
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-stop').disabled  = true;
+    document.getElementById('btn-open').disabled  = true;
+  }
+}
+
+// ── API ───────────────────────────────────────────────────────────────────
+async function api(path, body) {
+  try {
+    const r = await fetch(path, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) {
+      try { const e = await r.json(); toast(e.error || '伺服器錯誤 ' + r.status, 'err'); }
+      catch  { toast('伺服器錯誤 ' + r.status, 'err'); }
+      return null;
+    }
+    return await r.json();
+  } catch (e) {
+    toast('連線失敗: ' + (e.message || '無法連接管理後台'), 'err');
+    return null;
+  }
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────
+async function startSvc(svc) {
+  const d = await api('/api/start', {service: svc});
+  if (!d) return;
+  if (d.error) toast('啟動失敗: ' + d.error, 'err');
+  else { toast('▶ ' + svc + ' 啟動中...', 'ok'); connectSSE(svc); }
+}
+async function stopSvc(svc) {
+  const d = await api('/api/stop', {service: svc});
+  if (!d) return;
+  if (d.error) toast('停止失敗: ' + d.error, 'err');
+  else toast('■ ' + svc + ' 已停止', 'warn');
+}
+async function startAll() {
+  await startSvc('backend');
+  await new Promise(r => setTimeout(r, 500));
+  await startSvc('frontend');
+}
+async function stopAll() { await stopSvc('backend'); await stopSvc('frontend'); }
+function openFrontend() { window.open('http://localhost:' + FE_PORT, '_blank'); }
+
+async function doBackup() {
+  toast('💾 備份中...', 'info');
+  const d = await api('/api/backup', {});
+  if (!d) return;
+  if (d.ok) toast('✓ 備份完成 · ' + d.size + ' · ' + d.ts, 'ok');
+  else toast('✗ 備份失敗: ' + d.error, 'err');
+}
+
+// ── Modals ────────────────────────────────────────────────────────────────
+function showModal(id)  { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function pickSvc(m, s) {
+  if (m === 'i') {
+    iSvc = s;
+    document.getElementById('isvc-backend').classList.toggle('active',  s==='backend');
+    document.getElementById('isvc-frontend').classList.toggle('active', s==='frontend');
+  } else {
+    rSvc = s;
+    document.getElementById('rsvc-backend').classList.toggle('active',  s==='backend');
+    document.getElementById('rsvc-frontend').classList.toggle('active', s==='frontend');
+  }
+}
+async function confirmInstall() {
+  closeModal('modal-install');
+  toast('⚙ 安裝 ' + iSvc + ' 服務中...', 'info');
+  const d = await api('/api/service/install', {service: iSvc});
+  if (!d) return;
+  if (d.ok) toast('✓ ' + d.msg, 'ok'); else toast('✗ ' + d.error, 'err');
+}
+async function confirmRemove() {
+  closeModal('modal-remove');
+  toast('移除 ' + rSvc + ' 服務中...', 'warn');
+  const d = await api('/api/service/remove', {service: rSvc});
+  if (!d) return;
+  if (d.ok) toast('✓ ' + d.msg, 'ok'); else toast('✗ ' + d.error, 'err');
+}
+document.querySelectorAll('.overlay').forEach(el =>
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); })
+);
+
+connectSSE('backend');
+connectSSE('frontend');
+pollStatus();
+setInterval(pollStatus, 2000);
+</script>
+</body>
+</html>

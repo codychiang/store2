@@ -1,0 +1,53 @@
+{
+    "folders": [
+        {
+            "path": "."
+        }
+    ],
+    "settings": {
+        "terminal.integrated.env.windows": {
+            "APPNAME": "STORE"
+        },
+        "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+        "python.terminal.activateEnvironment": true,
+        "terminal.integrated.defaultProfile.windows": "PowerShell",
+        "terminal.integrated.profiles.windows": {
+            "PowerShell": {
+                "source": "PowerShell",
+                "icon": "terminal-powershell"
+            }
+        },
+        "[python]": {
+            "editor.formatOnSave": false
+        }
+    },
+    "launch": {
+        "version": "0.2.0",
+        "configurations": [
+            {
+                "name": "進銷存系統 (視窗)",
+                "type": "debugpy",
+                "request": "launch",
+                "python": "${workspaceFolder}\\.venv\\Scripts\\pythonw.exe",
+                "program": "${workspaceFolder}/main.py",
+                "console": "none"
+            },
+            {
+                "name": "Web 伺服器 (直接)",
+                "type": "debugpy",
+                "request": "launch",
+                "program": "${workspaceFolder}/dbmanager/app.py",
+                "module": "uvicorn",
+                "args": ["dbmanager.app:app", "--reload"],
+                "console": "integratedTerminal"
+            },
+            {
+                "name": "初始化測試資料",
+                "type": "debugpy",
+                "request": "launch",
+                "program": "${workspaceFolder}/viewer/init_db.py",
+                "console": "integratedTerminal"
+            }
+        ]
+    }
+}
